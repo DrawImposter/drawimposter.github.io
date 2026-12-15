@@ -20,6 +20,18 @@
 <body>
   <div id="app"></div>
   <noscript>Bitte JavaScript aktivieren.</noscript>
-  <script type="module" src="js/app.js"></script>
+  <script>
+    // Immer die neuesten Spieldateien laden (sonst zeigen Browser nach einem Update
+    // bis zu 10 Minuten eine alte Mischung): jede Datei bekommt eine frische Nummer.
+    (function () {
+      var v = Date.now(), files = ['app', 'board', 'faces', 'firebase-config', 'game', 'net', 'online', 'sfx', 'theme', 'ui', 'words-data', 'words'], map = {};
+      files.forEach(function (f) { var u = new URL('js/' + f + '.js', location.href).href; map[u] = u + '?v=' + v; });
+      var s = document.createElement('script');
+      s.type = 'importmap';
+      s.textContent = JSON.stringify({ imports: map });
+      document.currentScript.after(s);
+    })();
+  </script>
+  <script type="module">import './js/app.js';</script>
 </body>
 </html>
