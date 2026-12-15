@@ -7,7 +7,34 @@ import { CATEGORIES, LEVEL_NAMES, wordCount, wordsOf, guessOptions, ALL } from '
 import * as K from './game.js';
 import { G } from './game.js';
 import * as Online from './online.js';
-import * as FS from './fullscreen.js';
+
+// ----------------------------------------------------------------------- Vollbild
+// Fullscreen-API (Android, PC, iPad). iPhone-Safari kann das nicht – dort hilft nur
+// „Zum Home-Bildschirm“, dann startet die App ohne Browserleiste.
+const FS = (() => {
+  const el = document.documentElement, KEY = 'kritzel.fullscreen';
+  const supported = !!(el.requestFullscreen || el.webkitRequestFullscreen);
+  const active = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const quiet = p => { if (p && p.catch) p.catch(() => {}); };
+  const enter = () => { if (supported && !active()) quiet((el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' })); };
+  const exit = () => { if (active()) quiet((document.exitFullscreen || document.webkitExitFullscreen).call(document)); };
+  return {
+    supported, active, enter, exit,
+    installed: matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true,
+    isIOS: /iPhone|iPod/.test(navigator.userAgent),
+    auto: {
+      get enabled() { return localStorage.getItem(KEY) === '1'; },
+      set enabled(v) { localStorage.setItem(KEY, v ? '1' : '0'); if (v) enter(); else exit(); },
+    },
+    /** „Immer Vollbild“: beim nächsten Tippen wieder Vollbild (Browser erlauben es nur nach einer Berührung). */
+    init(onChange) {
+      if (!supported || this.installed) return;
+      document.addEventListener('pointerup', () => { if (this.auto.enabled && !active()) enter(); }, true);
+      document.addEventListener('fullscreenchange', onChange);
+      document.addEventListener('webkitfullscreenchange', onChange);
+    },
+  };
+})();
 
 const VERSION = '1.0 (Web)';
 const app = document.getElementById('app');
