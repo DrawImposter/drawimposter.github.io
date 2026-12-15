@@ -7,6 +7,7 @@ import { CATEGORIES, LEVEL_NAMES, wordCount, wordsOf, guessOptions, ALL } from '
 import * as K from './game.js';
 import { G } from './game.js';
 import * as Online from './online.js';
+import * as FS from './fullscreen.js';
 
 const VERSION = '1.0 (Web)';
 const app = document.getElementById('app');
@@ -108,7 +109,19 @@ function showMenu() {
       btn('Einstellungen', T.purple, () => showSettings(showMenu), { font: 32 })),
     body('3–8 SPIELER · REIHUM ODER ONLINE', T.muted, 36),
   );
+  // Vollbild-Knopf oben rechts (nur wo der Browser das kann)
+  if (FS.supported && !FS.installed) {
+    const fb = h('button', { class: 'pause-btn fs-btn', title: 'Vollbild', 'aria-label': 'Vollbild',
+      onclick: () => { sfx.click(); FS.active() ? FS.exit() : FS.enter(); } });
+    fb.innerHTML = FS.active()
+      ? '<svg viewBox="0 0 10 10"><path d="M3 0v3H0M7 0v3h3M3 10V7H0M7 10V7h3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>'
+      : '<svg viewBox="0 0 10 10"><path d="M0 3V0h3M10 3V0H7M0 7v3h3M10 7v3H7" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>';
+    app.append(fb);
+  }
 }
+
+// Vollbild an/aus → Menü/Einstellungen neu zeichnen, damit Knöpfe stimmen
+FS.init(() => { if (cur?.render === showMenu || cur?.fs) cur.render(); });
 
 function showRules() {
   const s = screen(showRules, { back: showMenu });
@@ -157,6 +170,16 @@ function showSettings(back, o = {}) {
     toggleBtn('Vibration', vibration.enabled, v => { vibration.enabled = v; if (v) haptic.short(); self(); }));
   if (!navigator.vibrate) sc.append(body('Dein Browser kann nicht vibrieren (z. B. iPhone).', T.muted, 36));
 
+  cur.fs = true;
+  const fc = card(h('div', { class: 'card-title' }, 'Anzeige'));
+  if (FS.installed) fc.append(body('Läuft als App vom Homescreen – schon im Vollbild.', T.muted, 38));
+  else if (FS.supported) fc.append(
+    toggleBtn('Immer Vollbild', FS.auto.enabled, v => { FS.auto.enabled = v; self(); }),
+    body('Blendet die Browserleiste aus. Nach dem Verlassen geht es beim nächsten Tippen wieder in Vollbild.', T.muted, 36));
+  else fc.append(body(FS.isIOS
+    ? 'Auf dem iPhone geht Vollbild nur als App: In Safari auf Teilen → „Zum Home-Bildschirm“ tippen und das Spiel über das neue Symbol starten.'
+    : 'Dein Browser kann kein Vollbild. Tipp: Im Browser-Menü „Zum Startbildschirm hinzufügen“.', T.muted, 38));
+
   // Online gelten die Spiel-Einstellungen des Gastgebers – sie stehen in seinen Lobby-Optionen.
   const gc = o.online
     ? card(h('div', { class: 'card-title' }, 'Spiel'),
@@ -165,7 +188,7 @@ function showSettings(back, o = {}) {
           : '„Imposter beginnt“ und „Neue Gesichter“ legt der Gastgeber fest.', T.muted, 40))
     : extrasCard(G.players.length, self);
 
-  s.append(title('Einstellungen', T.yellow, 58), sc, gc, spacer(), body('Version ' + VERSION, T.muted, 34), btn('Zurück', T.gray, back));
+  s.append(title('Einstellungen', T.yellow, 58), sc, fc, gc, spacer(), body('Version ' + VERSION, T.muted, 34), btn('Zurück', T.gray, back));
 }
 
 function showPause(resume) {
