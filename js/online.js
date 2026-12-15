@@ -276,7 +276,7 @@ function showRoomMenu() {
   s.append(spacer(), title('Menü', T.yellow, 64), body('Raum ' + code, T.muted, 44), spacer(0.5),
     btn('Zurück zum Spiel', T.green, back, { size: 'big', font: 48 }),
     btn('Einladen', T.blue, invite),
-    btn('Einstellungen', T.purple, () => C.showSettings(showRoomMenu)),
+    btn('Einstellungen', T.purple, () => C.showSettings(showRoomMenu, { online: true, host: isHost() })),
     btn('Spielregeln', T.gray, () => C.showRules(showRoomMenu)),
     spacer(0.5),
     btn('Raum verlassen', T.red, leaveToMenu),
@@ -328,8 +328,8 @@ function showLobby() {
   const n = list.filter(([uid, p]) => p.online !== false).length;
   if (isHost()) {
     const st = G.settings;
-    s.append(body([K.MODE_NAMES[st.mode], K.goal() ? 'Ziel ' + K.goal() + ' Punkte' : 'Endlos', LEVEL_NAMES[st.difficulty]].join(' · '), T.muted, 40),
-      btn('Optionen', T.purple, () => C.showOptions({ back: () => render(true), go: hostStartGame, goLabel: 'Starten!' }), { font: 42 }),
+    s.append(body([K.MODE_NAMES[st.mode], K.goal() ? 'Ziel ' + K.goal() + ' Punkte' : 'Endlos', LEVEL_NAMES[st.difficulty], 'Imposter beginnt: ' + K.START_NAMES[st.startIdx]].join(' · '), T.muted, 38),
+      btn('Optionen', T.purple, () => C.showOptions({ back: () => render(true), go: hostStartGame, goLabel: 'Starten!', online: true, players: Math.max(n, K.MIN_PLAYERS) }), { font: 42 }),
       btn(n < K.MIN_PLAYERS ? 'Mind. ' + K.MIN_PLAYERS + ' Spieler' : 'Spiel starten!', T.green, hostStartGame, { size: 'big', font: 50, disabled: n < K.MIN_PLAYERS || n > K.MAX_PLAYERS }));
   } else {
     s.append(body('Der Gastgeber startet das Spiel, sobald alle da sind.', T.muted, 42, 'blink'));

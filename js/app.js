@@ -136,8 +136,19 @@ function toggleBtn(label, on, set, font = 38) {
   return btn((on ? '[X] ' : '[ ] ') + label, on ? T.green : T.card, () => set(!on), { font });
 }
 
-function showSettings(back) {
-  const self = () => showSettings(back);
+/** Karte „Imposter beginnt“ + „Neue Gesichter“ (n = Spielerzahl für den Prozent-Hinweis). */
+function extrasCard(n, rerender) {
+  const st = G.settings, si = st.startIdx;
+  const pct = Math.round(K.START_FACTORS[si] / Math.max(1, n) * 100);
+  return card(h('div', { class: 'card-title' }, 'Extras'),
+    body('Imposter beginnt', T.muted, 40),
+    stepper(K.START_NAMES[si], () => { st.startIdx--; K.save(); rerender(); }, () => { st.startIdx++; K.save(); rerender(); }, si > 0, si < K.START_NAMES.length - 1),
+    body(K.START_HINTS[si] + '\nBei ' + n + ' Spielern: ' + pct + ' % pro Runde', T.muted, 38),
+    toggleBtn('Neue Gesichter jede Runde', st.newFaces, v => { st.newFaces = v; K.save(); rerender(); }, 26));
+}
+
+function showSettings(back, o = {}) {
+  const self = () => showSettings(back, o);
   const s = screen(self, { back });
   const st = G.settings;
   const lvl = sound.level;
@@ -146,14 +157,13 @@ function showSettings(back) {
     toggleBtn('Vibration', vibration.enabled, v => { vibration.enabled = v; if (v) haptic.short(); self(); }));
   if (!navigator.vibrate) sc.append(body('Dein Browser kann nicht vibrieren (z. B. iPhone).', T.muted, 36));
 
-  const si = st.startIdx;
-  const n = G.players.length;
-  const pct = Math.round(K.START_FACTORS[si] / n * 100);
-  const gc = card(h('div', { class: 'card-title' }, 'Spiel'),
-    body('Imposter beginnt', T.muted, 40),
-    stepper(K.START_NAMES[si], () => { st.startIdx--; K.save(); self(); }, () => { st.startIdx++; K.save(); self(); }, si > 0, si < K.START_NAMES.length - 1),
-    body(K.START_HINTS[si] + '\nBei ' + n + ' Spielern: ' + pct + ' % pro Runde', T.muted, 38),
-    toggleBtn('Neue Gesichter jede Runde', st.newFaces, v => { st.newFaces = v; K.save(); self(); }, 26));
+  // Online gelten die Spiel-Einstellungen des Gastgebers – sie stehen in seinen Lobby-Optionen.
+  const gc = o.online
+    ? card(h('div', { class: 'card-title' }, 'Spiel'),
+        body(o.host
+          ? '„Imposter beginnt“ und „Neue Gesichter“ stellst du als Gastgeber in der Lobby unter OPTIONEN ein.'
+          : '„Imposter beginnt“ und „Neue Gesichter“ legt der Gastgeber fest.', T.muted, 40))
+    : extrasCard(G.players.length, self);
 
   s.append(title('Einstellungen', T.yellow, 58), sc, gc, spacer(), body('Version ' + VERSION, T.muted, 34), btn('Zurück', T.gray, back));
 }
@@ -242,7 +252,9 @@ function showOptions() {
       'Keiner, einer, mehrere oder alle können Imposter sein.'][st.mode], T.muted, 38));
 
   s.style.paddingTop = u(48);
-  s.append(title('Optionen', T.yellow, 64), game, words, mode, spacer(),
+  s.append(title('Optionen', T.yellow, 64), game, words, mode);
+  if (oc.online) s.append(extrasCard(oc.players, showOptions));
+  s.append(spacer(),
     body(wordCount(st.cats, st.difficulty) + ' mögliche Wörter', T.muted, 36),
     row(btn('Zurück', T.gray, oc.back, { flex: 0.8 }), btn(oc.goLabel, T.green, oc.go, { size: 'big', flex: 1.2 })));
 }
